@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Offline-fähiger Rauchstopp-Tracker mit Live-Zähler, Meilensteinen, Sparverlauf und Exporten." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Rauchstopp" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>Rauchstopp-Tracker</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1b2742;
+      --surface-3: #0f172a;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(99, 102, 241, 0.45);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #06b6d4;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+      --ui-scale: 1;
+      --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: calc(14px * var(--ui-scale));
+      line-height: 1.4;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 10px 10px 28px;
+      overflow-x: hidden;
+    }
+
+    /* HEADER (fixes font sizes so buttons never clip at 100% on 320px-412px) */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      width: 100%;
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex: 1 1 auto;
+      min-width: 0;
+      color: var(--text);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .btn-header {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-header:active { transform: scale(0.97); }
+
+    .btn-gear {
+      width: 36px;
+      flex: 0 0 36px;
+      padding: 0;
+      font-size: 16px;
+    }
+
+    /* SCALE BAR */
+    .scale-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 8px;
+      margin-bottom: 10px;
+      width: 100%;
+    }
+
+    .scale-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .scale-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+    }
+
+    .scale-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 2px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .scale-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* HERO CARD */
+    .hero-card {
+      background: linear-gradient(160deg, #1b2448 0%, #11192e 55%, #0f172a 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px 12px 14px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .trophy-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.35);
+      margin-bottom: 10px;
+    }
+
+    .hero-since {
+      font-size: calc(clamp(13px, 4.1vw, 17px) * var(--ui-scale));
+      font-weight: 700;
+      color: #a5b4fc;
+      white-space: nowrap;
+      margin-bottom: 2px;
+    }
+
+    .hero-days {
+      font-size: calc(clamp(28px, 8.8vw, 42px) * var(--ui-scale));
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+      white-space: nowrap;
+      margin-bottom: 4px;
+    }
+
+    .hero-sub {
+      font-size: calc(clamp(11px, 3.2vw, 13px) * var(--ui-scale));
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+      width: 100%;
+    }
+
+    .counter-box {
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 2px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .counter-box.sec {
+      border-color: rgba(6, 182, 212, 0.65);
+    }
+
+    .counter-val {
+      font-size: calc(clamp(14px, 4.3vw, 20px) * var(--ui-scale));
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      line-height: 1.15;
+    }
+
+    .counter-box.sec .counter-val {
+      color: var(--accent-2);
+    }
+
+    .counter-lbl {
+      font-size: calc(clamp(8px, 2.3vw, 10px) * var(--ui-scale));
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .status-badge {
+      display: inline-block;
+      max-width: 100%;
+      background: rgba(99, 102, 241, 0.16);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #e0e7ff;
+      font-size: calc(clamp(11px, 3.3vw, 13px) * var(--ui-scale));
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    .quote-box {
+      background: rgba(11, 17, 32, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: calc(clamp(12px, 3.4vw, 14px) * var(--ui-scale));
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      color: #fff;
+      font-size: calc(14px * var(--ui-scale));
+      font-weight: 800;
+      padding: 11px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      appearance: none;
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-3);
+      color: var(--text);
+      font-size: calc(13px * var(--ui-scale));
+      font-weight: 700;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-danger {
+      appearance: none;
+      width: 100%;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.12);
+      color: #fecaca;
+      font-size: calc(13px * var(--ui-scale));
+      font-weight: 700;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    /* SUMMARY GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 10px;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: calc(10px * var(--ui-scale));
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: calc(clamp(15px, 4.4vw, 20px) * var(--ui-scale));
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-sub {
+      font-size: calc(11px * var(--ui-scale));
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .c-cyan { color: var(--accent-2); }
+    .c-green { color: var(--accent-green); }
+    .c-amber { color: var(--accent-amber); }
+    .c-indigo { color: #a5b4fc; }
+
+    /* ACCORDIONS */
+    details.acc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    details.acc > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 14px;
+      font-size: calc(14px * var(--ui-scale));
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+    }
+
+    details.acc > summary::-webkit-details-marker { display: none; }
+
+    details.acc > summary::after {
+      content: "▾";
+      font-size: 14px;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      flex: 0 0 auto;
+    }
+
+    details.acc[open] > summary::after {
+      transform: rotate(180deg);
+    }
+
+    .acc-body {
+      padding: 0 12px 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    /* TOGGLE PILLS */
+    .toggle-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .toggle-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: calc(11.5px * var(--ui-scale));
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .toggle-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* MILESTONES */
+    .milestone-item {
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .milestone-item:last-child { margin-bottom: 0; }
+
+    .milestone-title {
+      font-size: calc(13px * var(--ui-scale));
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .milestone-desc {
+      font-size: calc(11.5px * var(--ui-scale));
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 999px;
+    }
+
+    .progress-fill.done {
+      background: linear-gradient(90deg, var(--accent-green), var(--accent-2));
+    }
+
+    .milestone-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: calc(11px * var(--ui-scale));
+      color: var(--muted);
+    }
+
+    .pill-pct {
+      background: rgba(6, 182, 212, 0.15);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      font-weight: 800;
+      font-size: calc(11px * var(--ui-scale));
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .pill-pct.done {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    /* TABLE */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: calc(12px * var(--ui-scale));
+    }
+
+    th, td {
+      padding: 8px 6px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+
+    th {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: calc(11px * var(--ui-scale));
+    }
+
+    tr.current-year {
+      background: rgba(99, 102, 241, 0.18);
+      font-weight: 800;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    /* EXPORT BUTTONS */
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (min-width: 500px) {
+      .export-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .share-preview-wrap {
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    #shareCanvas {
+      width: 100%;
+      max-width: 300px;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+      margin: 0 auto 8px;
+    }
+
+    /* FULL-PAGE SETTINGS VIEW */
+    #settingsView {
+      display: none;
+    }
+
+    #settingsView.active {
+      display: block;
+    }
+
+    #mainView.hidden {
+      display: none;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .settings-title {
+      font-size: calc(clamp(18px, 5vw, 22px) * var(--ui-scale));
+      font-weight: 900;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .settings-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 12px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: calc(13px * var(--ui-scale));
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    .field input, .field select {
+      width: 100%;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: calc(14px * var(--ui-scale));
+      font-family: inherit;
+    }
+
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .field-hint {
+      font-size: calc(11.5px * var(--ui-scale));
+      color: var(--muted);
+      margin-top: 5px;
+      line-height: 1.35;
+    }
+
+    .settings-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .settings-sub-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .note-text {
+      font-size: calc(12px * var(--ui-scale));
+      color: var(--muted);
+      line-height: 1.45;
+      margin: 0 0 8px;
+    }
+
+    .scenario-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: calc(12.5px * var(--ui-scale));
+      gap: 8px;
+    }
+
+    .scenario-row:last-child { border-bottom: none; }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* CONFETTI CANVAS */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 998;
+    }
+
+    /* PRINT / PDF */
+    @media print {
+      body {
+        background: #fff !important;
+        color: #111827 !important;
+        font-size: 12px !important;
+      }
+      .top-header, .scale-bar, #btnCelebrate, .export-controls, #settingsView, #toast, #confettiCanvas {
+        display: none !important;
+      }
+      #mainView { display: block !important; }
+      .hero-card, .kpi-card, details.acc, .milestone-item {
+        background: #fff !important;
+        color: #111827 !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      details.acc > .acc-body { display: block !important; }
+      .hero-since, .hero-sub, .kpi-label, .kpi-sub, .milestone-desc, .milestone-meta, .note-text {
+        color: #475569 !important;
+      }
+      .counter-box {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .pill-pct {
+        color: #0f172a !important;
+        background: #e2e8f0 !important;
+        border-color: #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app">
+    <!-- MAIN VIEW -->
+    <div id="mainView">
+      <header class="top-header">
+        <div class="brand">Rauchstopp</div>
+        <div class="header-actions">
+          <button type="button" class="btn-header" id="btnHeaderExport" aria-label="Export öffnen">📤 Export</button>
+          <button type="button" class="btn-header btn-gear" id="btnOpenSettings" aria-label="Einstellungen öffnen">⚙️</button>
+        </div>
+      </header>
+
+      <div class="scale-bar" aria-label="Darstellungsgröße">
+        <div class="scale-label">Größe</div>
+        <div class="scale-grid">
+          <button type="button" class="scale-btn" data-scale="0.6">60%</button>
+          <button type="button" class="scale-btn" data-scale="0.7">70%</button>
+          <button type="button" class="scale-btn" data-scale="0.8">80%</button>
+          <button type="button" class="scale-btn" data-scale="0.9">90%</button>
+          <button type="button" class="scale-btn active" data-scale="1">100%</button>
+        </div>
+      </div>
+
+      <section class="hero-card">
+        <div class="trophy-box" aria-hidden="true">🏆</div>
+        <div class="hero-since" id="heroSince">Rauchfrei seit 06.07.2020</div>
+        <div class="hero-days" id="heroDays">0 Tage</div>
+        <div class="hero-sub" id="heroSub">—</div>
+
+        <div class="counter-grid" aria-label="Live-Zähler">
+          <div class="counter-box">
+            <div class="counter-val" id="cntDays">0</div>
+            <div class="counter-lbl">TAGE</div>
+          </div>
+          <div class="counter-box">
+            <div class="counter-val" id="cntHours">00</div>
+            <div class="counter-lbl">STD.</div>
+          </div>
+          <div class="counter-box">
+            <div class="counter-val" id="cntMins">00</div>
+            <div class="counter-lbl">MIN.</div>
+          </div>
+          <div class="counter-box sec">
+            <div class="counter-val" id="cntSecs">00</div>
+            <div class="counter-lbl">SEK.</div>
+          </div>
+        </div>
+
+        <div class="status-badge" id="statusBadge">Richtig stark unterwegs! 😎🔥</div>
+        <div class="quote-box" id="quoteBox">Jeder Tag ohne Zigarette ist ein echter Gewinn.</div>
+        <button type="button" class="btn-primary" id="btnCelebrate">🎉 Erfolg feiern!</button>
+      </section>
+
+      <section class="kpi-grid" aria-label="Kennzahlen">
+        <div class="kpi-card">
+          <div class="kpi-label">Nicht geraucht</div>
+          <div class="kpi-value c-cyan" id="kpiCigs">0 Stk.</div>
+          <div class="kpi-sub" id="kpiPacks">0 Schachteln</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Gespartes Geld</div>
+          <div class="kpi-value c-green" id="kpiMoney">0,00 €</div>
+          <div class="kpi-sub" id="kpiPriceMode">Startpreis</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Gewonnene Freizeit</div>
+          <div class="kpi-value c-amber" id="kpiFreeTime">0 Std.</div>
+          <div class="kpi-sub" id="kpiFreeSub">4 Min. / Zig.</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Gewonnene Lebenszeit</div>
+          <div class="kpi-value c-indigo" id="kpiLifeTime">0 Tage</div>
+          <div class="kpi-sub" id="kpiLifeSub">Männlich (~17 Min.)</div>
+        </div>
+      </section>
+
+      <!-- 7 ACCORDIONS (alle beim Start geschlossen) -->
+      <details class="acc" id="accMilestonesHealth">
+        <summary>🩺 Gesundheit &amp; Meilensteine</summary>
+        <div class="acc-body" id="healthMilestonesBody"></div>
+      </details>
+
+      <details class="acc" id="accMilestonesCigs">
+        <summary>🚭 Nicht gerauchte Zigaretten</summary>
+        <div class="acc-body" id="cigMilestonesBody"></div>
+      </details>
+
+      <details class="acc" id="accPriceMode">
+        <summary>💶 Geld-Berechnung &amp; Preisverlauf</summary>
+        <div class="acc-body">
+          <div class="toggle-row">
+            <button type="button" class="toggle-btn" data-pricemode="start" id="btnPriceStart">Konstanter Startpreis</button>
+            <button type="button" class="toggle-btn" data-pricemode="yearly" id="btnPriceYearly">Jahrespreise (2026–2030)</button>
+          </div>
+          <p class="note-text">Referenzwerte je 20er-Schachtel (2020–2025 zum Startpreis aus den Einstellungen):</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Jahr</th>
+                  <th>20er</th>
+                  <th>Stk.</th>
+                  <th>Tag</th>
+                </tr>
+              </thead>
+              <tbody id="priceTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details class="acc" id="accLifeMode">
+        <summary>⏳ Lebenszeit-Berechnung</summary>
+        <div class="acc-body">
+          <div class="toggle-row">
+            <button type="button" class="toggle-btn" data-lifemode="gender" id="btnLifeGender">Geschlechtsspezifisch</button>
+            <button type="button" class="toggle-btn" data-lifemode="flat" id="btnLifeFlat">Neutraler Schnitt (~20 Min.)</button>
+          </div>
+          <p class="note-text" id="lifeExplainText">
+            Aktuell gewählt: Schätzung nach Geschlecht (University College London, Dezember 2024).
+          </p>
+        </div>
+      </details>
+
+      <details class="acc" id="accScenarios">
+        <summary>📈 Spar-Szenarien (Zukunft)</summary>
+        <div class="acc-body" id="scenariosBody"></div>
+      </details>
+
+      <details class="acc" id="accFacts">
+        <summary>📚 Fakten &amp; Quellen</summary>
+        <div class="acc-body">
+          <p class="note-text"><strong>Lebenszeit je Zigarette:</strong> Analyse des University College London (UCL), Dezember 2024 (Männer ~17 Min., Frauen ~22 Min., neutraler Durchschnitt ~20 Min. pro Zigarette).</p>
+          <p class="note-text"><strong>Gesundheits-Meilensteine:</strong> Richtwerte nach WHO und DKFZ (u. a. Kreislauf, Lungenfunktion, Herzinfarkt- und Lungenkrebs-Risiko nach 1, 5 und 10 rauchfreien Jahren).</p>
+          <p class="note-text"><strong>Jahrespreise:</strong> Hinterlegte Referenzwerte je 20er-Packung für 2026 (8,05 €), 2027 (9,10 €), 2028 (9,91 €), 2029 (10,81 €) und 2030 (11,78 €). Bei abweichender Schachtelgröße wird anteilig umgerechnet.</p>
+          <p class="note-text"><strong>Datenschutz:</strong> Alle Eingaben werden ausschließlich lokal in diesem Browser gespeichert.</p>
+        </div>
+      </details>
+
+      <details class="acc" id="accExport">
+        <summary>📤 Export &amp; Share-Card</summary>
+        <div class="acc-body">
+          <div class="export-controls">
+            <div class="export-grid">
+              <button type="button" class="btn-secondary" id="btnExportCsv">📄 CSV exportieren</button>
+              <button type="button" class="btn-secondary" id="btnExportXls">📊 Excel (.xls) exportieren</button>
+              <button type="button" class="btn-secondary" id="btnExportPdf">🖨️ PDF / Druckansicht</button>
+              <button type="button" class="btn-secondary" id="btnRenderCard">🔄 Vorschau aktualisieren</button>
+            </div>
+          </div>
+          <div class="share-preview-wrap">
+            <p class="note-text">Share-Card Vorschau (1080 × 1350 px):</p>
+            <canvas id="shareCanvas" width="1080" height="1350"></canvas>
+            <div class="export-controls export-grid">
+              <button type="button" class="btn-primary" id="btnExportPng">🖼️ PNG speichern</button>
+              <button type="button" class="btn-secondary" id="btnExportJpg">📷 JPG speichern</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="footer">Offline-fähige Web-App · alle Daten lokal im Browser</div>
+    </div>
+
+    <!-- FULL-PAGE SETTINGS VIEW -->
+    <div id="settingsView">
+      <div class="settings-header">
+        <h1 class="settings-title" id="settingsHeading">Einstellungen</h1>
+        <button type="button" class="btn-header btn-gear" id="btnCloseSettings" aria-label="Schließen">×</button>
+      </div>
+
+      <form id="settingsForm" class="settings-card">
+        <div class="field">
+          <label for="inpGender">Geschlecht (für Lebenszeit-Schätzung)</label>
+          <select id="inpGender">
+            <option value="m">Männlich</option>
+            <option value="w">Weiblich</option>
+            <option value="d">Divers / keine Angabe</option>
+          </select>
+          <div class="field-hint">Nur für die Lebenszeit-Schätzung (~17 / ~22 / ~20 Min. je Zig.).</div>
+        </div>
+
+        <div class="field">
+          <label for="inpStartDate">Startdatum (rauchfrei seit)</label>
+          <input type="date" id="inpStartDate" required />
+        </div>
+
+        <div class="field">
+          <label for="inpCigsPerDay">Zigaretten pro Tag</label>
+          <input type="number" id="inpCigsPerDay" min="1" max="200" step="1" required />
+        </div>
+
+        <div class="field">
+          <label for="inpPackSize">Schachtelgröße (Stück)</label>
+          <input type="number" id="inpPackSize" min="1" max="100" step="1" required />
+        </div>
+
+        <div class="field">
+          <label for="inpPackPrice">Schachtelpreis (€)</label>
+          <input type="number" id="inpPackPrice" min="0.5" max="100" step="0.01" required />
+        </div>
+
+        <div class="field">
+          <label for="inpYearsSmoked">Jahre geraucht</label>
+          <input type="number" id="inpYearsSmoked" min="0" max="100" step="1" required />
+        </div>
+
+        <div class="field">
+          <label for="inpMinPerCig">Verschwendete Zeit je Zigarette (Min.)</label>
+          <input type="number" id="inpMinPerCig" min="0.5" max="30" step="0.5" required />
+        </div>
+
+        <div class="field">
+          <label for="inpWinStart">Typische Wachzeit / Rauchzeit von</label>
+          <input type="time" id="inpWinStart" required />
+        </div>
+
+        <div class="field">
+          <label for="inpWinEnd">Typische Wachzeit / Rauchzeit bis</label>
+          <input type="time" id="inpWinEnd" required />
+          <div class="field-hint">In dieser Zeit wurden deine Zigaretten früher geraucht (ohne Schlafenszeit) – z. B. 07:00 bis 23:00.</div>
+        </div>
+
+        <div class="settings-actions">
+          <button type="submit" class="btn-primary">Speichern</button>
+          <div class="settings-sub-actions">
+            <button type="button" class="btn-secondary" id="btnCancelSettings">Abbrechen</button>
+            <button type="button" class="btn-danger" id="btnResetDefaults">Standardwerte</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'rauchstopp_tracker_state_v2';
+      const SCALE_KEY = 'rauchstopp_tracker_scale_v2';
+      const memStore = Object.create(null);
+
+      function safeGet(key) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : (key in memStore ? memStore[key] : null);
+        } catch (e) {
+          return key in memStore ? memStore[key] : null;
+        }
+      }
+
+      function safeSet(key, val) {
+        memStore[key] = String(val);
+        try { window.localStorage.setItem(key, String(val)); } catch (e) {}
+      }
+
+      function safeRemove(key) {
+        delete memStore[key];
+        try { window.localStorage.removeItem(key); } catch (e) {}
+      }
+
+      function byId(id) { return document.getElementById(id); }
+
+      const DEFAULT_STATE = {
+        gender: 'm',
+        startDate: '2020-07-06',
+        cigsPerDay: 15,
+        packSize: 20,
+        packPrice: 7.00,
+        yearsSmoked: 30,
+        minPerCig: 4,
+        winStart: '07:00',
+        winEnd: '23:00',
+        priceMode: 'yearly',
+        lifeMode: 'gender'
+      };
+
+      const YEARLY_PRICES_20 = {
+        2026: 8.05,
+        2027: 9.10,
+        2028: 9.91,
+        2029: 10.81,
+        2030: 11.78
+      };
+
+      const QUOTES = [
+        'Jeder Tag ohne Zigarette ist ein echter Gewinn.',
+        'Dein Körper dankt dir jeden einzelnen Atemzug.',
+        'Du hast die Kontrolle – nicht die Zigarette.',
+        'Stärke zeigt sich jeden Tag aufs Neue.',
+        'Frei durchatmen, klar denken, Geld behalten.',
+        'Aus einer guten Entscheidung wird eine starke Gewohnheit.'
+      ];
+
+      function normalizeGender(g) {
+        if (g === 'w' || g === 'm' || g === 'd') return g;
+        if (g === 's') return 'd';
+        return 'm';
+      }
+
+      function genderLabelLong(g) {
+        const ng = normalizeGender(g);
+        if (ng === 'w') return 'Weiblich';
+        if (ng === 'd') return 'Divers / keine Angabe';
+        return 'Männlich';
+      }
+
+      function genderLabelShort(g) {
+        const ng = normalizeGender(g);
+        if (ng === 'w') return 'Weiblich';
+        if (ng === 'd') return 'Divers';
+        return 'Männlich';
+      }
+
+      function lifeMinutesPerCig(s) {
+        if (s.lifeMode === 'flat') return 20;
+        const ng = normalizeGender(s.gender);
+        if (ng === 'w') return 22;
+        if (ng === 'd') return 20;
+        return 17;
+      }
+
+      function loadState() {
+        const raw = safeGet(STORAGE_KEY);
+        if (!raw) return Object.assign({}, DEFAULT_STATE);
+        try {
+          const parsed = JSON.parse(raw);
+          const merged = Object.assign({}, DEFAULT_STATE, parsed || {});
+          merged.gender = normalizeGender(merged.gender);
+          merged.cigsPerDay = Math.max(1, Number(merged.cigsPerDay) || DEFAULT_STATE.cigsPerDay);
+          merged.packSize = Math.max(1, Number(merged.packSize) || DEFAULT_STATE.packSize);
+          merged.packPrice = Math.max(0.1, Number(merged.packPrice) || DEFAULT_STATE.packPrice);
+          merged.yearsSmoked = Math.max(0, Number(merged.yearsSmoked) || 0);
+          merged.minPerCig = Math.max(0.1, Number(merged.minPerCig) || DEFAULT_STATE.minPerCig);
+          if (merged.priceMode !== 'start' && merged.priceMode !== 'yearly') merged.priceMode = 'yearly';
+          if (merged.lifeMode !== 'gender' && merged.lifeMode !== 'flat') merged.lifeMode = 'gender';
+          return merged;
+        } catch (e) {
+          return Object.assign({}, DEFAULT_STATE);
+        }
+      }
+
+      let state = loadState();
+      let quoteIdx = 0;
+
+      function parseTimeMinutes(hhmm, fallback) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
+        if (!m) return fallback;
+        return Math.min(1439, Math.max(0, Number(m[1]) * 60 + Number(m[2])));
+      }
+
+      function formatDE(num, decimals) {
+        return Number(num || 0).toLocaleString('de-DE', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function formatDateDE(dateObj) {
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const y = dateObj.getFullYear();
+        return `${d}.${m}.${y}`;
+      }
+
+      function parseStartDate(iso) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+        if (!m) return new Date(2020, 6, 6, 0, 0, 0);
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0);
+      }
+
+      function packPriceForYear(year) {
+        if (state.priceMode === 'yearly' && YEARLY_PRICES_20[year] !== undefined) {
+          return YEARLY_PRICES_20[year] * (state.packSize / 20);
+        }
+        return state.packPrice;
+      }
+
+      function calculateMetrics(now) {
+        const start = parseStartDate(state.startDate);
+        const startMs = start.getTime();
+        const nowMs = now.getTime();
+        const diffMs = Math.max(0, nowMs - startMs);
+        const totalSec = Math.floor(diffMs / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const remSecAfterDays = totalSec % 86400;
+        const hours = Math.floor(remSecAfterDays / 3600);
+        const mins = Math.floor((remSecAfterDays % 3600) / 60);
+        const secs = remSecAfterDays % 60;
+
+        // Cigs within waking window for current day
+        const winStartM = parseTimeMinutes(state.winStart, 7 * 60);
+        const winEndM = parseTimeMinutes(state.winEnd, 23 * 60);
+        let winLen = winEndM - winStartM;
+        if (winLen <= 0) winLen += 1440;
+        const nowM = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+        let sinceStartM = nowM - winStartM;
+        if (winEndM <= winStartM && nowM < winStartM) sinceStartM += 1440;
+        const fracToday = diffMs === 0 ? 0 : Math.min(1, Math.max(0, sinceStartM / winLen));
+        const exactDays = days + fracToday;
+        const cigs = Math.floor(exactDays * state.cigsPerDay);
+        const packs = cigs / state.packSize;
+
+        // Money calculation day-by-day across years
+        let money = 0;
+        if (state.priceMode === 'start') {
+          money = (cigs / state.packSize) * state.packPrice;
+        } else {
+          const curYear = now.getFullYear();
+          const startYear = start.getFullYear();
+          for (let y = startYear; y <= curYear; y++) {
+            const segStart = y === startYear ? start : new Date(y, 0, 1, 0, 0, 0);
+            const segEnd = y === curYear ? now : new Date(y + 1, 0, 1, 0, 0, 0);
+            const segDays = Math.max(0, (segEnd.getTime() - segStart.getTime()) / 86400000);
+            const segCigs = segDays * state.cigsPerDay;
+            const pp = YEARLY_PRICES_20[y] !== undefined
+              ? YEARLY_PRICES_20[y] * (state.packSize / 20)
+              : state.packPrice;
+            money += (segCigs / state.packSize) * pp;
+          }
+        }
+
+        const freeMin = cigs * state.minPerCig;
+        const freeDays = Math.floor(freeMin / 1440);
+        const freeHours = Math.floor((freeMin % 1440) / 60);
+
+        const lifeFactor = lifeMinutesPerCig(state);
+        const lifeMin = cigs * lifeFactor;
+        const lifeDays = lifeMin / 1440;
+
+        const years = Math.floor(days / 365.2425);
+        const remDays = Math.max(0, Math.floor(days - years * 365.2425));
+
+        return {
+          start, now, days, hours, mins, secs, exactDays, years, remDays,
+          cigs, packs, money, freeMin, freeDays, freeHours, lifeFactor, lifeDays
+        };
+      }
+
+      function renderPriceTable(curYear) {
+        const tbody = byId('priceTableBody');
+        if (!tbody) return;
+        const rows = [
+          { label: '2020–2025', y: 2025, p20: state.packPrice * (20 / state.packSize) },
+          { label: '2026', y: 2026, p20: 8.05 },
+          { label: '2027', y: 2027, p20: 9.10 },
+          { label: '2028', y: 2028, p20: 9.91 },
+          { label: '2029', y: 2029, p20: 10.81 },
+          { label: '2030', y: 2030, p20: 11.78 }
+        ];
+        tbody.innerHTML = rows.map(r => {
+          const perCig = r.p20 / 20;
+          const perDay = perCig * state.cigsPerDay;
+          const isCur = r.y === curYear || (r.y === 2025 && curYear <= 2025);
+          return `<tr class="${isCur ? 'current-year' : ''}">
+            <td>${r.label}${isCur ? ' •' : ''}</td>
+            <td>${formatDE(r.p20, 2)} €</td>
+            <td>${formatDE(perCig, 2)} €</td>
+            <td>${formatDE(perDay, 2)} €</td>
+          </tr>`;
+        }).join('');
+      }
+
+      function buildHealthMilestones(m) {
+        const list = [
+          { title: '1 Tag: CO-Gehalt sinkt', desc: 'Kohlenmonoxid verlässt das Blut.', targetDays: 1 },
+          { title: '1 Woche: Geschmack & Geruch', desc: 'Nervenenden beginnen sich zu erholen.', targetDays: 7 },
+          { title: '1 Monat: Bessere Durchblutung', desc: 'Lungenfunktion und Ausdauer steigen.', targetDays: 30 },
+          { title: '1 Jahr: Herzrisiko halbiert', desc: 'WHO / DKFZ Richtwert für KHK-Risiko.', targetDays: 365 },
+          { title: '5 Jahre: Schlaganfall-Risiko sinkt', desc: 'Risiko nähert sich dem von Nichtrauchern.', targetDays: 365 * 5 },
+          { title: '10 Jahre: Lungenkrebs-Risiko ~halbiert', desc: 'WHO / DKFZ Richtwert.', targetDays: 365 * 10 },
+          { title: '15 Jahre: Herzrisiko auf Normalniveau', desc: 'Vergleichbar mit Nichtrauchern.', targetDays: 365 * 15 }
+        ];
+        return list.map(item => {
+          const pct = Math.min(100, (m.exactDays / item.targetDays) * 100);
+          const done = pct >= 100;
+          const goalDate = new Date(m.start.getTime() + item.targetDays * 86400000);
+          return {
+            title: item.title,
+            desc: item.desc,
+            pct,
+            done,
+            goal: formatDateDE(goalDate)
+          };
+        });
+      }
+
+      function buildCigMilestones(m) {
+        const targets = [100, 1000, 5000, 10000, 25000, 40000, 50000, 100000];
+        return targets.map(t => {
+          const pct = Math.min(100, (m.cigs / t) * 100);
+          const done = pct >= 100;
+          const daysNeeded = t / Math.max(1, state.cigsPerDay);
+          const goalDate = new Date(m.start.getTime() + daysNeeded * 86400000);
+          return {
+            title: `${formatDE(t, 0)} Zigaretten`,
+            desc: 'Nicht gerauchte Zigaretten',
+            pct,
+            done,
+            goal: formatDateDE(goalDate)
+          };
+        });
+      }
+
+      function renderMilestoneList(containerId, items) {
+        const el = byId(containerId);
+        if (!el) return;
+        el.innerHTML = items.map(it => `
+          <div class="milestone-item">
+            <div class="milestone-title">${it.title}</div>
+            <div class="milestone-desc">${it.desc}</div>
+            <div class="progress-track">
+              <div class="progress-fill ${it.done ? 'done' : ''}" style="width:${it.pct.toFixed(1)}%"></div>
+            </div>
+            <div class="milestone-meta">
+              <span>${it.done ? 'Erreicht' : 'Ziel'}: ${it.goal}</span>
+              <span class="pill-pct ${it.done ? 'done' : ''}">${it.done ? '100 %' : formatDE(it.pct, 1) + ' %'}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderScenarios(m) {
+        const el = byId('scenariosBody');
+        if (!el) return;
+        const horizons = [1, 3, 5, 10];
+        const ppNow = packPriceForYear(m.now.getFullYear());
+        const dailySave = (state.cigsPerDay / state.packSize) * ppNow;
+        el.innerHTML = `<p class="note-text">Hochrechnung ab heute auf Basis von ${formatDE(dailySave, 2)} € / Tag:</p>` +
+          horizons.map(y => {
+            const added = dailySave * 365 * y;
+            return `<div class="scenario-row">
+              <span>+${y} ${y === 1 ? 'Jahr' : 'Jahre'}</span>
+              <strong class="c-green">${formatDE(m.money + added, 2)} €</strong>
+            </div>`;
+          }).join('');
+      }
+
+      function renderShareCard(m) {
+        const canvas = byId('shareCanvas');
+        if (!canvas || !canvas.getContext) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, '#1e293b');
+        grad.addColorStop(0.55, '#0f172a');
+        grad.addColorStop(1, '#090d16');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(99, 102, 241, 0.55)';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(42, 42, W - 84, H - 84);
+
+        ctx.fillStyle = '#a5b4fc';
+        ctx.font = '700 30px system-ui, sans-serif';
+        ctx.fillText(`RAUCHSTOPP-TRACKER · ${formatDateDE(m.now)}`, 90, 125);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 54px system-ui, sans-serif';
+        ctx.fillText(`Rauchfrei seit ${formatDateDE(m.start)}`, 90, 200);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 32px system-ui, sans-serif';
+        const modeText = state.lifeMode === 'flat'
+          ? 'Neutraler Schnitt (~20 Min./Zig.)'
+          : `${genderLabelShort(state.gender)} (~${m.lifeFactor} Min./Zig.)`;
+        ctx.fillText(`${m.years} Jahre, ${m.remDays} Tage · ${modeText}`, 90, 255);
+
+        // Hero pill
+        ctx.fillStyle = '#312e81';
+        ctx.fillRect(90, 315, W - 180, 165);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 108px system-ui, sans-serif';
+        ctx.fillText(`${formatDE(m.days, 0)} Tage`, 135, 432);
+
+        // 4 KPI tiles
+        const tiles = [
+          { lbl: 'NICHT GERAUCHT', val: `${formatDE(m.cigs, 0)} Stk.`, col: '#22d3ee' },
+          { lbl: 'GESPARTES GELD', val: `${formatDE(m.money, 2)} €`, col: '#34d399' },
+          { lbl: 'GEWONNENE FREIZEIT', val: `${m.freeDays} T., ${m.freeHours} Std.`, col: '#fbbf24' },
+          { lbl: 'LEBENSZEIT (SCHÄTZUNG)', val: `${formatDE(m.lifeDays, 1)} Tage`, col: '#a5b4fc' }
+        ];
+        tiles.forEach((t, i) => {
+          const col = i % 2;
+          const row = Math.floor(i / 2);
+          const x = 90 + col * 465;
+          const y = 540 + row * 220;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+          ctx.lineWidth = 3;
+          ctx.fillRect(x, y, 435, 185);
+          ctx.strokeRect(x, y, 435, 185);
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 24px system-ui, sans-serif';
+          ctx.fillText(t.lbl, x + 32, y + 60);
+
+          ctx.fillStyle = t.col;
+          ctx.font = '800 50px system-ui, sans-serif';
+          ctx.fillText(t.val, x + 32, y + 132);
+        });
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 32px system-ui, sans-serif';
+        ctx.fillText(`„${QUOTES[quoteIdx % QUOTES.length]}“`, 90, 1140);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 24px system-ui, sans-serif';
+        ctx.fillText('Offline-Web-App · alle Daten lokal gespeichert', 90, 1255);
+      }
+
+      function updateUI(renderHeavy) {
+        const m = calculateMetrics(new Date());
+        const lifeShort = state.lifeMode === 'flat'
+          ? 'Neutraler Schnitt (~20 Min./Zig.)'
+          : `${genderLabelShort(state.gender)} (~${m.lifeFactor} Min./Zig.)`;
+
+        byId('heroSince').textContent = `Rauchfrei seit ${formatDateDE(m.start)}`;
+        byId('heroDays').textContent = `${formatDE(m.days, 0)} Tage`;
+        byId('heroSub').textContent = `${m.years} Jahre, ${m.remDays} Tage · ${lifeShort}`;
+
+        byId('cntDays').textContent = formatDE(m.days, 0);
+        byId('cntHours').textContent = String(m.hours).padStart(2, '0');
+        byId('cntMins').textContent = String(m.mins).padStart(2, '0');
+        byId('cntSecs').textContent = String(m.secs).padStart(2, '0');
+
+        byId('kpiCigs').textContent = `${formatDE(m.cigs, 0)} Stk.`;
+        byId('kpiPacks').textContent = `${formatDE(m.packs, 1)} Schachteln`;
+        byId('kpiMoney').textContent = `${formatDE(m.money, 2)} €`;
+        byId('kpiPriceMode').textContent = state.priceMode === 'yearly' ? 'Jahrespreise 2026–2030' : 'Konstanter Startpreis';
+        byId('kpiFreeTime').textContent = `${m.freeDays} T., ${m.freeHours} Std.`;
+        byId('kpiFreeSub').textContent = `${formatDE(state.minPerCig, state.minPerCig % 1 ? 1 : 0)} Min. / Zig.`;
+        byId('kpiLifeTime').textContent = `${formatDE(m.lifeDays, 1)} Tage`;
+        byId('kpiLifeSub').textContent = lifeShort;
+
+        byId('btnPriceStart').classList.toggle('active', state.priceMode === 'start');
+        byId('btnPriceYearly').classList.toggle('active', state.priceMode === 'yearly');
+        byId('btnLifeGender').classList.toggle('active', state.lifeMode === 'gender');
+        byId('btnLifeFlat').classList.toggle('active', state.lifeMode === 'flat');
+        byId('lifeExplainText').textContent = state.lifeMode === 'flat'
+          ? 'Neutraler Durchschnitt (~20 Min. je Zigarette, University College London, Dez. 2024).'
+          : `Geschlechtsspezifisch: ${genderLabelLong(state.gender)} (~${m.lifeFactor} Min. je Zigarette, University College London, Dez. 2024).`;
+
+        if (renderHeavy) {
+          renderMilestoneList('healthMilestonesBody', buildHealthMilestones(m));
+          renderMilestoneList('cigMilestonesBody', buildCigMilestones(m));
+          renderPriceTable(m.now.getFullYear());
+          renderScenarios(m);
+          renderShareCard(m);
+        }
+      }
+
+      function showToast(msg) {
+        const el = byId('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function downloadBlob(blob, filename) {
+        try {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+          showToast(`Gespeichert: ${filename}`);
+        } catch (e) {
+          showToast('Export fehlgeschlagen.');
+        }
+      }
+
+      function exportCSV() {
+        const m = calculateMetrics(new Date());
+        const rows = [
+          ['Kennzahl', 'Wert'],
+          ['Rauchfrei seit', formatDateDE(m.start)],
+          ['Tage rauchfrei', m.days],
+          ['Nicht gerauchte Zigaretten', m.cigs],
+          ['Schachteln', formatDE(m.packs, 1)],
+          ['Gespartes Geld (EUR)', formatDE(m.money, 2)],
+          ['Geld-Berechnung', state.priceMode === 'yearly' ? 'Jahrespreise (2026-2030)' : 'Konstanter Startpreis'],
+          ['Gewonnene Freizeit', `${m.freeDays} Tage, ${m.freeHours} Std.`],
+          ['Gewonnene Lebenszeit (Tage)', formatDE(m.lifeDays, 1)],
+          ['Lebenszeit-Profil', state.lifeMode === 'flat' ? 'Neutraler Schnitt (~20 Min.)' : `${genderLabelLong(state.gender)} (~${m.lifeFactor} Min.)`]
+        ];
+        const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('
+');
+        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `rauchstopp_export_${m.now.toISOString().slice(0, 10)}.csv`);
+      }
+
+      function escapeXml(v) {
+        return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function makeXmlSheet(name, rows) {
+        const xmlRows = rows.map(r => '<Row>' + r.map(c => {
+          const isNum = typeof c === 'number' && isFinite(c);
+          return `<Cell><Data ss:Type="${isNum ? 'Number' : 'String'}">${isNum ? c : escapeXml(c)}</Data></Cell>`;
+        }).join('') + '</Row>').join('
+');
+        return `<Worksheet ss:Name="${escapeXml(name)}"><Table>
+${xmlRows}
+</Table></Worksheet>`;
+      }
+
+      function exportExcel() {
+        const m = calculateMetrics(new Date());
+        const sheetOverview = makeXmlSheet('Übersicht', [
+          ['Kennzahl', 'Wert'],
+          ['Rauchfrei seit', formatDateDE(m.start)],
+          ['Tage rauchfrei', m.days],
+          ['Nicht gerauchte Zigaretten', m.cigs],
+          ['Schachteln', Number(m.packs.toFixed(1))],
+          ['Gespartes Geld (EUR)', Number(m.money.toFixed(2))],
+          ['Gewonnene Freizeit (Min.)', Math.round(m.freeMin)],
+          ['Gewonnene Lebenszeit (Tage)', Number(m.lifeDays.toFixed(1))],
+          ['Lebenszeit-Profil', state.lifeMode === 'flat' ? 'Neutraler Schnitt (~20 Min.)' : `${genderLabelLong(state.gender)} (~${m.lifeFactor} Min.)`],
+          ['Quelle Lebenszeit', 'University College London (UCL), Dezember 2024']
+        ]);
+        const msRows = [['Meilenstein', 'Ziel-Datum', 'Fortschritt (%)']];
+        buildHealthMilestones(m).forEach(it => msRows.push([it.title, it.goal, Number(it.pct.toFixed(1))]));
+        buildCigMilestones(m).forEach(it => msRows.push([it.title, it.goal, Number(it.pct.toFixed(1))]));
+        const sheetMilestones = makeXmlSheet('Meilensteine', msRows);
+
+        const priceRows = [['Jahr', '20er-Packung (EUR)', 'Pro Zigarette (EUR)', 'Pro Tag (EUR)']];
+        [
+          ['2020-2025', state.packPrice * (20 / state.packSize)],
+          ['2026', 8.05], ['2027', 9.10], ['2028', 9.91], ['2029', 10.81], ['2030', 11.78]
+        ].forEach(([lbl, p20]) => {
+          priceRows.push([lbl, Number(p20.toFixed(2)), Number((p20 / 20).toFixed(2)), Number(((p20 / 20) * state.cigsPerDay).toFixed(2))]);
+        });
+        const sheetPrices = makeXmlSheet('Preisverlauf', priceRows);
+
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+${sheetOverview}
+${sheetMilestones}
+${sheetPrices}
+</Workbook>`;
+        downloadBlob(new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' }), `rauchstopp_export_${m.now.toISOString().slice(0, 10)}.xls`);
+      }
+
+      function exportImage(type) {
+        const canvas = byId('shareCanvas');
+        if (!canvas) return;
+        const m = calculateMetrics(new Date());
+        renderShareCard(m);
+        const mime = type === 'jpg' ? 'image/jpeg' : 'image/png';
+        const ext = type === 'jpg' ? 'jpg' : 'png';
+        if (canvas.toBlob) {
+          canvas.toBlob(blob => {
+            if (blob) downloadBlob(blob, `rauchstopp_share_${m.now.toISOString().slice(0, 10)}.${ext}`);
+          }, mime, 0.92);
+        }
+      }
+
+      function applyScale(scale) {
+        const val = Math.min(1, Math.max(0.6, Number(scale) || 1));
+        document.documentElement.style.setProperty('--ui-scale', String(val));
+        safeSet(SCALE_KEY, String(val));
+        document.querySelectorAll('.scale-btn').forEach(btn => {
+          btn.classList.toggle('active', Math.abs(Number(btn.dataset.scale) - val) < 0.01);
+        });
+      }
+
+      function openSettings() {
+        byId('settingsHeading').textContent = safeGet(STORAGE_KEY) ? 'Einstellungen' : 'Ersteinrichtung';
+        byId('inpGender').value = normalizeGender(state.gender);
+        byId('inpStartDate').value = state.startDate;
+        byId('inpCigsPerDay').value = state.cigsPerDay;
+        byId('inpPackSize').value = state.packSize;
+        byId('inpPackPrice').value = state.packPrice;
+        byId('inpYearsSmoked').value = state.yearsSmoked;
+        byId('inpMinPerCig').value = state.minPerCig;
+        byId('inpWinStart').value = state.winStart;
+        byId('inpWinEnd').value = state.winEnd;
+        byId('mainView').classList.add('hidden');
+        byId('settingsView').classList.add('active');
+        window.scrollTo(0, 0);
+      }
+
+      function closeSettings() {
+        byId('settingsView').classList.remove('active');
+        byId('mainView').classList.remove('hidden');
+        window.scrollTo(0, 0);
+      }
+
+      function launchConfetti() {
+        const canvas = byId('confettiCanvas');
+        if (!canvas || !canvas.getContext) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width = window.innerWidth;
+        const H = canvas.height = window.innerHeight;
+        const colors = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#f8fafc'];
+        const pieces = Array.from({ length: 85 }, () => ({
+          x: Math.random() * W,
+          y: -20 - Math.random() * 140,
+          w: 7 + Math.random() * 7,
+          h: 4 + Math.random() * 5,
+          vx: (Math.random() - 0.5) * 4,
+          vy: 3 + Math.random() * 5,
+          rot: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 10,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+        let frame = 0;
+        function tick() {
+          ctx.clearRect(0, 0, W, H);
+          pieces.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (++frame < 130) requestAnimationFrame(tick);
+          else ctx.clearRect(0, 0, W, H);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // Wire events safely
+      byId('btnOpenSettings').addEventListener('click', openSettings);
+      byId('btnCloseSettings').addEventListener('click', closeSettings);
+      byId('btnCancelSettings').addEventListener('click', closeSettings);
+
+      byId('btnHeaderExport').addEventListener('click', () => {
+        const acc = byId('accExport');
+        if (acc) {
+          acc.open = true;
+          acc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          renderShareCard(calculateMetrics(new Date()));
+        }
+      });
+
+      byId('btnCelebrate').addEventListener('click', () => {
+        quoteIdx = (quoteIdx + 1) % QUOTES.length;
+        byId('quoteBox').textContent = QUOTES[quoteIdx];
+        launchConfetti();
+        showToast('Stark geblieben! Weiter so! 🎉');
+      });
+
+      document.querySelectorAll('.scale-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyScale(btn.dataset.scale));
+      });
+
+      document.querySelectorAll('[data-pricemode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.priceMode = btn.dataset.pricemode;
+          safeSet(STORAGE_KEY, JSON.stringify(state));
+          updateUI(true);
+        });
+      });
+
+      document.querySelectorAll('[data-lifemode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.lifeMode = btn.dataset.lifemode;
+          safeSet(STORAGE_KEY, JSON.stringify(state));
+          updateUI(true);
+        });
+      });
+
+      byId('settingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.gender = normalizeGender(byId('inpGender').value);
+        state.startDate = byId('inpStartDate').value || DEFAULT_STATE.startDate;
+        state.cigsPerDay = Math.max(1, Number(byId('inpCigsPerDay').value) || DEFAULT_STATE.cigsPerDay);
+        state.packSize = Math.max(1, Number(byId('inpPackSize').value) || DEFAULT_STATE.packSize);
+        state.packPrice = Math.max(0.1, Number(byId('inpPackPrice').value) || DEFAULT_STATE.packPrice);
+        state.yearsSmoked = Math.max(0, Number(byId('inpYearsSmoked').value) || 0);
+        state.minPerCig = Math.max(0.1, Number(byId('inpMinPerCig').value) || DEFAULT_STATE.minPerCig);
+        state.winStart = byId('inpWinStart').value || DEFAULT_STATE.winStart;
+        state.winEnd = byId('inpWinEnd').value || DEFAULT_STATE.winEnd;
+        safeSet(STORAGE_KEY, JSON.stringify(state));
+        updateUI(true);
+        closeSettings();
+        showToast('Einstellungen gespeichert.');
+      });
+
+      byId('btnResetDefaults').addEventListener('click', () => {
+        safeRemove(STORAGE_KEY);
+        state = Object.assign({}, DEFAULT_STATE);
+        safeSet(STORAGE_KEY, JSON.stringify(state));
+        updateUI(true);
+        closeSettings();
+        showToast('Standardwerte wiederhergestellt.');
+      });
+
+      byId('btnExportCsv').addEventListener('click', exportCSV);
+      byId('btnExportXls').addEventListener('click', exportExcel);
+      byId('btnExportPdf').addEventListener('click', () => window.print());
+      byId('btnRenderCard').addEventListener('click', () => {
+        renderShareCard(calculateMetrics(new Date()));
+        showToast('Vorschau aktualisiert.');
+      });
+      byId('btnExportPng').addEventListener('click', () => exportImage('png'));
+      byId('btnExportJpg').addEventListener('click', () => exportImage('jpg'));
+
+      // Init scale + UI + live timer
+      applyScale(safeGet(SCALE_KEY) || 1);
+      updateUI(true);
+      setInterval(() => updateUI(false), 1000);
+
+      // Register Service Worker when served over https:// or localhost
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
