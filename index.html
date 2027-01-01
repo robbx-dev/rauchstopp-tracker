@@ -57,7 +57,6 @@
       overflow-x: hidden;
     }
 
-    /* HEADER (fixes font sizes so buttons never clip at 100% on 320px-412px) */
     .top-header {
       display: flex;
       align-items: center;
@@ -111,7 +110,6 @@
       font-size: 16px;
     }
 
-    /* SCALE BAR */
     .scale-bar {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -159,7 +157,6 @@
       color: #fff;
     }
 
-    /* HERO CARD */
     .hero-card {
       background: linear-gradient(160deg, #1b2448 0%, #11192e 55%, #0f172a 100%);
       border: 1px solid var(--border-strong);
@@ -323,7 +320,6 @@
       cursor: pointer;
     }
 
-    /* SUMMARY GRID */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -367,7 +363,6 @@
     .c-amber { color: var(--accent-amber); }
     .c-indigo { color: #a5b4fc; }
 
-    /* ACCORDIONS */
     details.acc {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -409,7 +404,6 @@
       padding-top: 10px;
     }
 
-    /* TOGGLE PILLS */
     .toggle-row {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -437,7 +431,6 @@
       color: #fff;
     }
 
-    /* MILESTONES */
     .milestone-item {
       background: var(--surface-3);
       border: 1px solid var(--border);
@@ -507,7 +500,6 @@
       border-color: rgba(16, 185, 129, 0.4);
     }
 
-    /* TABLE */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -545,7 +537,6 @@
 
     tr:last-child td { border-bottom: none; }
 
-    /* EXPORT BUTTONS */
     .export-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -574,7 +565,6 @@
       margin: 0 auto 8px;
     }
 
-    /* FULL-PAGE SETTINGS VIEW */
     #settingsView {
       display: none;
     }
@@ -683,7 +673,6 @@
       margin-top: 14px;
     }
 
-    /* TOAST */
     #toast {
       position: fixed;
       left: 50%;
@@ -712,7 +701,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* CONFETTI CANVAS */
     #confettiCanvas {
       position: fixed;
       inset: 0;
@@ -722,7 +710,6 @@
       z-index: 998;
     }
 
-    /* PRINT / PDF */
     @media print {
       body {
         background: #fff !important;
@@ -760,7 +747,6 @@
   <canvas id="confettiCanvas"></canvas>
 
   <div class="app">
-    <!-- MAIN VIEW -->
     <div id="mainView">
       <header class="top-header">
         <div class="brand">Rauchstopp</div>
@@ -834,7 +820,6 @@
         </div>
       </section>
 
-      <!-- 7 ACCORDIONS (alle beim Start geschlossen) -->
       <details class="acc" id="accMilestonesHealth">
         <summary>🩺 Gesundheit &amp; Meilensteine</summary>
         <div class="acc-body" id="healthMilestonesBody"></div>
@@ -922,7 +907,6 @@
       <div class="footer">Offline-fähige Web-App · alle Daten lokal im Browser</div>
     </div>
 
-    <!-- FULL-PAGE SETTINGS VIEW -->
     <div id="settingsView">
       <div class="settings-header">
         <h1 class="settings-title" id="settingsHeading">Einstellungen</h1>
@@ -1150,7 +1134,6 @@
         const mins = Math.floor((remSecAfterDays % 3600) / 60);
         const secs = remSecAfterDays % 60;
 
-        // Cigs within waking window for current day
         const winStartM = parseTimeMinutes(state.winStart, 7 * 60);
         const winEndM = parseTimeMinutes(state.winEnd, 23 * 60);
         let winLen = winEndM - winStartM;
@@ -1163,7 +1146,6 @@
         const cigs = Math.floor(exactDays * state.cigsPerDay);
         const packs = cigs / state.packSize;
 
-        // Money calculation day-by-day across years
         let money = 0;
         if (state.priceMode === 'start') {
           money = (cigs / state.packSize) * state.packPrice;
@@ -1237,13 +1219,7 @@
           const pct = Math.min(100, (m.exactDays / item.targetDays) * 100);
           const done = pct >= 100;
           const goalDate = new Date(m.start.getTime() + item.targetDays * 86400000);
-          return {
-            title: item.title,
-            desc: item.desc,
-            pct,
-            done,
-            goal: formatDateDE(goalDate)
-          };
+          return { title: item.title, desc: item.desc, pct, done, goal: formatDateDE(goalDate) };
         });
       }
 
@@ -1254,13 +1230,7 @@
           const done = pct >= 100;
           const daysNeeded = t / Math.max(1, state.cigsPerDay);
           const goalDate = new Date(m.start.getTime() + daysNeeded * 86400000);
-          return {
-            title: `${formatDE(t, 0)} Zigaretten`,
-            desc: 'Nicht gerauchte Zigaretten',
-            pct,
-            done,
-            goal: formatDateDE(goalDate)
-          };
+          return { title: `${formatDE(t, 0)} Zigaretten`, desc: 'Nicht gerauchte Zigaretten', pct, done, goal: formatDateDE(goalDate) };
         });
       }
 
@@ -1330,14 +1300,12 @@
           : `${genderLabelShort(state.gender)} (~${m.lifeFactor} Min./Zig.)`;
         ctx.fillText(`${m.years} Jahre, ${m.remDays} Tage · ${modeText}`, 90, 255);
 
-        // Hero pill
         ctx.fillStyle = '#312e81';
         ctx.fillRect(90, 315, W - 180, 165);
         ctx.fillStyle = '#ffffff';
         ctx.font = '900 108px system-ui, sans-serif';
         ctx.fillText(`${formatDE(m.days, 0)} Tage`, 135, 432);
 
-        // 4 KPI tiles
         const tiles = [
           { lbl: 'NICHT GERAUCHT', val: `${formatDE(m.cigs, 0)} Stk.`, col: '#22d3ee' },
           { lbl: 'GESPARTES GELD', val: `${formatDE(m.money, 2)} €`, col: '#34d399' },
@@ -1453,8 +1421,7 @@
           ['Gewonnene Lebenszeit (Tage)', formatDE(m.lifeDays, 1)],
           ['Lebenszeit-Profil', state.lifeMode === 'flat' ? 'Neutraler Schnitt (~20 Min.)' : `${genderLabelLong(state.gender)} (~${m.lifeFactor} Min.)`]
         ];
-        const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('
-');
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
         downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `rauchstopp_export_${m.now.toISOString().slice(0, 10)}.csv`);
       }
 
@@ -1466,11 +1433,8 @@
         const xmlRows = rows.map(r => '<Row>' + r.map(c => {
           const isNum = typeof c === 'number' && isFinite(c);
           return `<Cell><Data ss:Type="${isNum ? 'Number' : 'String'}">${isNum ? c : escapeXml(c)}</Data></Cell>`;
-        }).join('') + '</Row>').join('
-');
-        return `<Worksheet ss:Name="${escapeXml(name)}"><Table>
-${xmlRows}
-</Table></Worksheet>`;
+        }).join('') + '</Row>').join('\n');
+        return `<Worksheet ss:Name="${escapeXml(name)}"><Table>\n${xmlRows}\n</Table></Worksheet>`;
       }
 
       function exportExcel() {
@@ -1501,13 +1465,7 @@ ${xmlRows}
         });
         const sheetPrices = makeXmlSheet('Preisverlauf', priceRows);
 
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-${sheetOverview}
-${sheetMilestones}
-${sheetPrices}
-</Workbook>`;
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n${sheetOverview}\n${sheetMilestones}\n${sheetPrices}\n</Workbook>`;
         downloadBlob(new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' }), `rauchstopp_export_${m.now.toISOString().slice(0, 10)}.xls`);
       }
 
@@ -1594,7 +1552,6 @@ ${sheetPrices}
         requestAnimationFrame(tick);
       }
 
-      // Wire events safely
       byId('btnOpenSettings').addEventListener('click', openSettings);
       byId('btnCloseSettings').addEventListener('click', closeSettings);
       byId('btnCancelSettings').addEventListener('click', closeSettings);
@@ -1671,12 +1628,10 @@ ${sheetPrices}
       byId('btnExportPng').addEventListener('click', () => exportImage('png'));
       byId('btnExportJpg').addEventListener('click', () => exportImage('jpg'));
 
-      // Init scale + UI + live timer
       applyScale(safeGet(SCALE_KEY) || 1);
       updateUI(true);
       setInterval(() => updateUI(false), 1000);
 
-      // Register Service Worker when served over https:// or localhost
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
